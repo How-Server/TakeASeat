@@ -1,11 +1,12 @@
 package com.lx862.takeaseat;
 
 import com.lx862.takeaseat.config.Config;
-import me.lucko.fabric.api.permissions.v0.Permissions;
+import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -63,7 +64,7 @@ public class SittingManager {
         Config config = TakeASeat.getConfig();
         if(player.isSpectator()) return false;
 
-        if(!Permissions.check(player, "takeaseat.sit", config.requiredOpLevel())) {
+        if(!PermissionPredicates.require(SitPermissions.SIT, PermissionLevel.byId(config.requiredOpLevel())).test(player)) {
             TakeASeat.LOGGER.debug("[TakeASeat] Player don't have permission to sit.");
             return false;
         }
@@ -201,7 +202,7 @@ public class SittingManager {
             }
         };
         sitEntity.setNoGravity(true);
-        sitEntity.setInvulnerable(true);
+        sitEntity.setPermanentlyInvulnerable(true);
         sitEntity.setInvisible(true);
         sitEntity.setWaitTime(0);
         sitEntity.setRadius(0);
