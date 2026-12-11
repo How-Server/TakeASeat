@@ -18,13 +18,13 @@ The config file is located in `config/takeaseat.json`, editable value as follows
 | requiredOpLevel            | The required OP level the player must have before being allowed to sit.                                                                                                                                                                                                                                                                                                                                                 | 0                   | Integer      |
 
 ## Permissions
-| Description       | Fabric Permission API/Luckperm | Vanilla (OP Level)            |
-|-------------------|--------------------------------|-------------------------------|
-| /takeaseat reload | `takeaseat.reload`             | 2                             |
-| Sit on block      | `takeaseat.sit`                | (`requiredOpLevel` in config) |
+| Description       | Fabric Permission/Luckperm | Vanilla (OP Level)            |
+|-------------------|----------------------------|-------------------------------|
+| /takeaseat reload | `takeaseat.reload`         | 2 / Game Master               |
+| Sit on block      | `takeaseat.sit`            | (`requiredOpLevel` in config) |
 
 ## Bugs/Suggestions
-You may open an GitHub issue [here](https://github.com/Kenny-Hui/TakeASeat/issues), please keep things civil :)
+You may open an GitHub issue [here](https://github.com/AmberIsFrozen/TakeASeat/issues), please keep things civil :)
 
 ## License
 This project is licensed under the MIT License.

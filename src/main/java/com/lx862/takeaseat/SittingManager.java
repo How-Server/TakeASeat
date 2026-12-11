@@ -1,11 +1,12 @@
 package com.lx862.takeaseat;
 
 import com.lx862.takeaseat.config.Config;
-import me.lucko.fabric.api.permissions.v0.Permissions;
+import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -27,16 +28,19 @@ import java.util.Map;
 import java.util.UUID;
 
 public class SittingManager {
-    private static final HashMap<UUID, BlockPos> playersSitting = new HashMap<>();
+    private static final Map<BlockPos, UUID> playersSitting = new HashMap<>();
+    public static boolean sitPendingHack = false;
 
-    public static InteractionResult onBlockRightClick(Player player, Level world, InteractionHand hand, BlockHitResult blockHitResult) {
+    public static InteractionResult onBlockUse(Player player, Level world, InteractionHand hand, BlockHitResult blockHitResult) {
         if(world.isClientSide() || player.isShiftKeyDown() || player.isPassenger()) return InteractionResult.PASS;
         BlockPos hittedBlockPos = blockHitResult.getBlockPos();
         BlockState blockState = world.getBlockState(hittedBlockPos);
+        boolean canSit = playerCanSit(player, world, hittedBlockPos, blockState);
 
-        if(!playerCanSit(player, world, hittedBlockPos, blockState)) {
+        if(!canSit) {
             return InteractionResult.PASS;
         } else {
+            sitPendingHack = true;
             addPlayerToSeat(world, blockState, hittedBlockPos, player);
             return InteractionResult.SUCCESS_SERVER;
         }
@@ -51,15 +55,7 @@ public class SittingManager {
         Entity sitEntity = spawnSeatEntity(world, seatEntityPos, seatPos);
         player.startRiding(sitEntity);
 
-        playersSitting.put(player.getUUID(), seatPos);
-    }
-
-    public static void removeBlockPosFromSeat(BlockPos seatPos) {
-        for(Map.Entry<UUID, BlockPos> entry : new HashMap<>(playersSitting).entrySet()) {
-            if(Util.blockPosEquals(entry.getValue(), seatPos)) {
-                playersSitting.remove(entry.getKey());
-            }
-        }
+        playersSitting.put(seatPos, player.getUUID());
     }
 
     private static boolean playerCanSit(Player player, Level world, BlockPos hittedBlockPos, BlockState blockState) {
@@ -68,12 +64,12 @@ public class SittingManager {
         Config config = TakeASeat.getConfig();
         if(player.isSpectator()) return false;
 
-        if(!Permissions.check(player, "takeaseat.sit", config.requiredOpLevel())) {
+        if(!PermissionPredicates.require(SitPermissions.SIT, PermissionLevel.byId(config.requiredOpLevel())).test(player)) {
             TakeASeat.LOGGER.debug("[TakeASeat] Player don't have permission to sit.");
             return false;
         }
 
-        if(playersSitting.values().stream().anyMatch(e -> Util.blockPosEquals(e, hittedBlockPos))) {
+        if(playersSitting.containsKey(hittedBlockPos)) {
             TakeASeat.LOGGER.debug("[TakeASeat] The seat has already been occupied.");
             return false;
         }
@@ -189,7 +185,7 @@ public class SittingManager {
     /**
      * Spawn a seat entity (An invisible, invulnerable, area effect cloud)
      * @param world The world
-     * @param pos A Vec3d position that the entity should spawn
+     * @param pos A Vec3 position that the entity should spawn
      * @return The entity for the player to be ridden.
      */
     public static Entity spawnSeatEntity(Level world, Vec3 pos, BlockPos seatPos) {
@@ -198,7 +194,7 @@ public class SittingManager {
             public void tick() {
                 Entity firstPassenger = getFirstPassenger();
                 if(firstPassenger == null || world.getBlockState(seatPos).isAir()) {
-                    removeBlockPosFromSeat(seatPos);
+                    playersSitting.remove(seatPos);
                     this.kill((ServerLevel)world);
                 }
 
@@ -206,7 +202,7 @@ public class SittingManager {
             }
         };
         sitEntity.setNoGravity(true);
-        sitEntity.setInvulnerable(true);
+        sitEntity.setPermanentlyInvulnerable(true);
         sitEntity.setInvisible(true);
         sitEntity.setWaitTime(0);
         sitEntity.setRadius(0);

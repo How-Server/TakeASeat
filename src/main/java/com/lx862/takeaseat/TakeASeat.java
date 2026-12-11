@@ -5,10 +5,12 @@ import com.lx862.takeaseat.config.Config;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.minecraft.resources.Identifier;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 public class TakeASeat implements ModInitializer {
+    private static final String MOD_ID = "takeaseat";
     public static final Logger LOGGER = LogManager.getLogger("TakeASeat");
     private static final Config config = new Config();
 
@@ -17,10 +19,14 @@ public class TakeASeat implements ModInitializer {
         LOGGER.info("[TakeASeat] Take a seat!");
         config.load();
 
-        UseBlockCallback.EVENT.register(SittingManager::onBlockRightClick);
+        UseBlockCallback.EVENT.register(SittingManager::onBlockUse);
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             TakeASeatCommand.register("takeaseat", dispatcher);
         });
+    }
+
+    public static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(MOD_ID, path);
     }
 
     public static Config getConfig() {
